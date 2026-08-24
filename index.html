@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Regalo #6 — Solid Foundations</title>
+<style>
+  :root{
+    --gold:#f5c76a;
+    --gold-2:#b8863a;
+    --ink:#2a1a0e;
+    --bg1:#1a1030;
+    --bg2:#3a1f4a;
+    --bg3:#6b3a6b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    height:100%;
+    width:100%;
+    overflow:hidden;
+    font-family:'Georgia','Times New Roman',serif;
+    color:#fff;
+    background:radial-gradient(ellipse at top, #4a2a6b 0%, #1a1030 60%, #0a0618 100%);
+    user-select:none;
+    touch-action:manipulation;
+  }
+  #gameWrap{
+    position:relative;
+    width:100vw;
+    height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  canvas{
+    display:block;
+    background:linear-gradient(180deg,#1a1030 0%,#3a1f4a 50%,#6b3a6b 100%);
+    box-shadow:0 0 60px rgba(245,199,106,0.15);
+    border-radius:8px;
+    max-width:100%;
+    max-height:100%;
+  }
+  #hud{
+    position:absolute;
+    top:14px;
+    left:0;right:0;
+    display:flex;
+    justify-content:space-between;
+    padding:0 20px;
+    pointer-events:none;
+    z-index:5;
+    font-family:'Georgia',serif;
+  }
+  .hud-box{
+    background:rgba(0,0,0,0.35);
+    border:1px solid rgba(245,199,106,0.4);
+    border-radius:10px;
+    padding:8px 14px;
+    color:#f5c76a;
+    font-size:14px;
+    letter-spacing:1px;
+    text-shadow:0 1px 2px rgba(0,0,0,0.8);
+    backdrop-filter:blur(4px);
+  }
+  #title{
+    position:absolute;
+    top:14px;
+    left:50%;
+    transform:translateX(-50%);
+    text-align:center;
+    pointer-events:none;
+    z-index:5;
+  }
+  #title h1{
+    font-size:18px;
+    color:#f5c76a;
+    letter-spacing:3px;
+    text-shadow:0 2px 6px rgba(0,0,0,0.8);
+    font-weight:normal;
+  }
+  #title small{
+    display:block;
+    color:#d9b87a;
+    font-size:11px;
+    letter-spacing:2px;
+    margin-top:2px;
+    opacity:0.8;
+  }
+  #hint{
+    position:absolute;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+    color:#d9b87a;
+    font-size:13px;
+    letter-spacing:2px;
+    text-align:center;
+    pointer-events:none;
+    z-index:5;
+    animation:pulse 2s ease-in-out infinite;
+    text-shadow:0 1px 3px rgba(0,0,0,0.8);
+  }
+  @keyframes pulse{
+    0%,100%{opacity:0.6;}
+    50%{opacity:1;}
+  }
+
+  #perfectIndicator{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    font-size:48px;
+    font-weight:bold;
+    color:#f5c76a;
+    text-shadow:0 0 20px rgba(245,199,106,0.8), 0 0 40px rgba(245,199,106,0.5);
+    pointer-events:none;
+    z-index:10;
+    opacity:0;
+    letter-spacing:4px;
+  }
+  #perfectIndicator.show{
+    animation:perfectPop 1.2s ease-out;
+  }
+  @keyframes perfectPop{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(0.5);}
+    20%{opacity:1;transform:translate(-50%,-50%) scale(1.3);}
+    40%{transform:translate(-50%,-50%) scale(1);}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1) translateY(-30px);}
+  }
+
+  #comboIndicator{
+    position:absolute;
+    top:60%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    font-size:20px;
+    font-weight:bold;
+    color:#ffdf8a;
+    text-shadow:0 0 10px rgba(245,199,106,0.6);
+    pointer-events:none;
+    z-index:9;
+    opacity:0;
+    letter-spacing:2px;
+  }
+  #comboIndicator.show{
+    animation:comboPop 1s ease-out;
+  }
+  @keyframes comboPop{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(0.8);}
+    30%{opacity:1;transform:translate(-50%,-50%) scale(1.1);}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1) translateY(-20px);}
+  }
+
+  #difficultyBanner{
+    position:absolute;
+    top:30%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    font-size:16px;
+    color:#ff9966;
+    letter-spacing:3px;
+    text-shadow:0 0 10px rgba(255,153,102,0.6);
+    pointer-events:none;
+    z-index:9;
+    opacity:0;
+    font-weight:bold;
+  }
+  #difficultyBanner.show{
+    animation:bannerPop 2s ease-out;
+  }
+  @keyframes bannerPop{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(0.8);}
+    20%{opacity:1;transform:translate(-50%,-50%) scale(1);}
+    80%{opacity:1;}
+    100%{opacity:0;}
+  }
+
+  #modal{
+    position:fixed;
+    inset:0;
+    background:rgba(10,6,24,0.85);
+    backdrop-filter:blur(8px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+    padding:20px;
+    animation:fadeIn 0.6s ease;
+  }
+  #modal.show{display:flex;}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  .modal-card{
+    max-width:560px;
+    width:100%;
+    max-height:90vh;
+    overflow-y:auto;
+    background:linear-gradient(160deg,#2a1a4a 0%,#1a1030 100%);
+    border:2px solid var(--gold);
+    border-radius:18px;
+    padding:36px 30px;
+    box-shadow:
+      0 0 0 1px rgba(245,199,106,0.2),
+      0 20px 60px rgba(0,0,0,0.7),
+      inset 0 1px 0 rgba(245,199,106,0.3);
+    text-align:center;
+    animation:scaleIn 0.7s cubic-bezier(.2,.9,.3,1.3);
+    position:relative;
+  }
+  @keyframes scaleIn{
+    from{transform:scale(0.85);opacity:0;}
+    to{transform:scale(1);opacity:1;}
+  }
+  .modal-card::before{
+    content:"";
+    position:absolute;
+    inset:6px;
+    border:1px solid rgba(245,199,106,0.25);
+    border-radius:12px;
+    pointer-events:none;
+  }
+  .modal-card h2{
+    color:var(--gold);
+    font-size:26px;
+    margin-bottom:20px;
+    letter-spacing:1px;
+    line-height:1.3;
+    text-shadow:0 2px 8px rgba(245,199,106,0.3);
+  }
+  .modal-card .ornament{
+    color:var(--gold);
+    font-size:22px;
+    margin:10px 0 18px;
+    letter-spacing:8px;
+  }
+  .modal-card p{
+    color:#e8d9b8;
+    font-size:15px;
+    line-height:1.75;
+    text-align:justify;
+    margin-bottom:16px;
+    font-style:italic;
+  }
+  .modal-card .quote{
+    display:block;
+    margin:22px auto 8px;
+    padding:16px 20px;
+    background:rgba(245,199,106,0.08);
+    border-left:3px solid var(--gold);
+    border-right:3px solid var(--gold);
+    color:#f5c76a;
+    font-size:14px;
+    line-height:1.6;
+    font-style:italic;
+    border-radius:6px;
+  }
+  .modal-card .ref{
+    color:#d9b87a;
+    font-size:13px;
+    letter-spacing:1px;
+    margin-top:6px;
+  }
+  .btn{
+    display:inline-block;
+    margin-top:26px;
+    padding:14px 40px;
+    background:linear-gradient(180deg,#f5c76a 0%,#b8863a 100%);
+    color:#2a1a0e;
+    border:none;
+    border-radius:30px;
+    font-family:'Georgia',serif;
+    font-size:16px;
+    font-weight:bold;
+    letter-spacing:2px;
+    cursor:pointer;
+    box-shadow:0 6px 20px rgba(245,199,106,0.4), inset 0 1px 0 rgba(255,255,255,0.4);
+    transition:transform 0.2s, box-shadow 0.2s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(245,199,106,0.55);}
+  .btn:active{transform:translateY(0);}
+
+  #gameOver{
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(20,10,40,0.9);
+    border:2px solid #c0392b;
+    border-radius:14px;
+    padding:30px 40px;
+    text-align:center;
+    display:none;
+    z-index:50;
+    box-shadow:0 0 40px rgba(192,57,43,0.5);
+  }
+  #gameOver.show{display:block;animation:scaleIn 0.4s ease;}
+  #gameOver h3{color:#e74c3c;font-size:22px;margin-bottom:14px;letter-spacing:2px;}
+  #gameOver p{color:#d9b87a;margin-bottom:18px;font-size:14px;}
+  #gameOver .btn{background:linear-gradient(180deg,#e74c3c,#922b21);color:#fff;}
+</style>
+</head>
+<body>
+<div id="gameWrap">
+  <canvas id="game"></canvas>
+  <div id="title">
+    <h1>SOLID FOUNDATIONS</h1>
+    <small>EL REGALO DE LA FAMILIA · #6</small>
+  </div>
+  <div id="hud">
+    <div class="hud-box">PISO: <span id="floorNum">1</span> / 15</div>
+    <div class="hud-box">MEJOR: <span id="best">0</span></div>
+  </div>
+  <div id="hint">— ESPACIO · CLIC · TOCA — PARA SOLTAR —</div>
+  <div id="perfectIndicator">¡PERFECTO!</div>
+  <div id="comboIndicator"></div>
+  <div id="difficultyBanner"></div>
+
+  <div id="gameOver">
+    <h3>¡LA TORRE CAYÓ!</h3>
+    <p>Has llegado al piso <span id="goFloor">0</span></p>
+    <button class="btn" id="retryBtn">REINTENTAR</button>
+  </div>
+
+  <div id="modal">
+    <div class="modal-card">
+      <h2>¡Has completado<br/>El Regalo de la Familia!</h2>
+      <div class="ornament">✦ ✦ ✦</div>
+      <p>
+        La familia no es solo un grupo de personas con quienes compartimos apellido o sangre;
+        es el refugio donde siempre podemos volver, la base firme que nos sostiene cuando todo
+        lo demás tambalea y los brazos que celebran nuestros logros sinceros. Se construye
+        bloque a bloque, con paciencia, perdón y presencia constante.
+      </p>
+      <p>
+        Que nunca te falte ese hogar seguro, esa mesa compartida y ese amor incondicional que
+        te da raíces para no caer y alas para volar tan alto como sueñes.
+      </p>
+      <div class="quote">
+        "Por lo cual, todo el que oye estas palabras mías y las pone en práctica, será semejante
+        a un hombre sabio que edificó su casa sobre la roca."
+        <div class="ref">— Mateo 7:24-25</div>
+      </div>
+      <button class="btn" id="restartBtn">REINICIAR</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const floorNumEl = document.getElementById('floorNum');
+  const bestEl = document.getElementById('best');
+  const modal = document.getElementById('modal');
+  const gameOverEl = document.getElementById('gameOver');
+  const goFloorEl = document.getElementById('goFloor');
+  const hintEl = document.getElementById('hint');
+  const perfectEl = document.getElementById('perfectIndicator');
+  const comboEl = document.getElementById('comboIndicator');
+  const diffBannerEl = document.getElementById('difficultyBanner');
+
+  let W=0, H=0, DPR=1;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio||1, 2);
+    const maxW = Math.min(window.innerWidth, 520);
+    const maxH = window.innerHeight;
+    const aspect = 1.45;
+    let w = maxW;
+    let h = w * aspect;
+    if(h > maxH){ h = maxH; w = h / aspect; }
+    canvas.style.width = w+'px';
+    canvas.style.height = h+'px';
+    canvas.width = Math.floor(w*DPR);
+    canvas.height = Math.floor(h*DPR);
+    W = canvas.width; H = canvas.height;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    LW = w; LH = h;
+  }
+  let LW=0, LH=0;
+  window.addEventListener('resize', resize);
+
+  // --- Estado del juego ---
+  const TARGET_FLOORS = 14;
+  const BASE_BLOCK_H = 22; // un poco más delgado para que quepan más
+  const PERFECT_THRESHOLD = 5;
+  let stack = [];
+  let current = null;
+  let fallingPieces = [];
+  let particles = [];
+  let floor = 1;
+  let best = parseInt(localStorage.getItem('regalo_06_best')||'0',10);
+  let state = 'playing';
+  let cameraOffsetY = 0;
+  let targetCameraY = 0;
+  let stars = [];
+  let comboCount = 0;
+  let lastDifficultyTier = 0;
+
+  bestEl.textContent = best;
+
+  function initStars(){
+    stars = [];
+    for(let i=0;i<40;i++){
+      stars.push({
+        x: Math.random()*LW,
+        y: Math.random()*LH*0.6,
+        r: Math.random()*1.2+0.3,
+        a: Math.random()*0.7+0.3,
+        tw: Math.random()*0.02+0.005
+      });
+    }
+  }
+
+  function colorForFloor(f){
+    const hue = (f-1) * 22;
+    return `hsl(${hue}, 70%, 58%)`;
+  }
+  function colorDarkForFloor(f){
+    const hue = (f-1) * 22;
+    return `hsl(${hue}, 70%, 38%)`;
+  }
+
+  function getSpeedForFloor(f){
+    if(f <= 3) return 1.6 + (f-1)*0.15;
+    if(f <= 6) return 2.05 + (f-3)*0.25;
+    if(f <= 10) return 2.8 + (f-6)*0.2;
+    if(f <= 13) return 3.6 + (f-10)*0.25;
+    return 4.35 + (f-13)*0.3;
+  }
+
+  function getWidthForFloor(f, baseWidth){
+    if(f <= 4) return baseWidth;
+    const shrink = 1 - (f - 4) * 0.035;
+    return baseWidth * Math.max(0.45, shrink);
+  }
+
+  function resetGame(){
+    stack = [];
+    fallingPieces = [];
+    particles = [];
+    floor = 1;
+    cameraOffsetY = 0;
+    targetCameraY = 0;
+    state = 'playing';
+    comboCount = 0;
+    lastDifficultyTier = 0;
+    gameOverEl.classList.remove('show');
+    modal.classList.remove('show');
+
+    // Bloques más estrechos: 42% del canvas en vez de 55%
+    const baseW = LW * 0.42;
+    const baseX = (LW - baseW)/2;
+    const baseY = LH - BASE_BLOCK_H - 30;
+    stack.push({x:baseX, w:baseW, y:baseY, color:colorForFloor(0), floor:0});
+
+    spawnCurrent();
+    floorNumEl.textContent = floor;
+    hintEl.style.display = 'block';
+  }
+
+  function showPerfect(){
+    perfectEl.classList.remove('show');
+    void perfectEl.offsetWidth;
+    perfectEl.classList.add('show');
+    setTimeout(()=>perfectEl.classList.remove('show'), 1200);
+  }
+
+  function showCombo(n){
+    comboEl.textContent = `COMBO x${n}`;
+    comboEl.classList.remove('show');
+    void comboEl.offsetWidth;
+    comboEl.classList.add('show');
+    setTimeout(()=>comboEl.classList.remove('show'), 1000);
+  }
+
+  function showDifficultyBanner(text){
+    diffBannerEl.textContent = text;
+    diffBannerEl.classList.remove('show');
+    void diffBannerEl.offsetWidth;
+    diffBannerEl.classList.add('show');
+    setTimeout(()=>diffBannerEl.classList.remove('show'), 2000);
+  }
+
+  function checkDifficultyTier(){
+    let tier = 0;
+    let label = '';
+    if(floor === 4){ tier = 1; label = '⚡ NIVEL: APRENDIZ ⚡'; }
+    else if(floor === 7){ tier = 2; label = '🔥 NIVEL: DESAFÍO 🔥'; }
+    else if(floor === 11){ tier = 3; label = '💀 NIVEL: EXPERTO 💀'; }
+    else if(floor === 14){ tier = 4; label = '☠ NIVEL: MAESTRO ☠'; }
+    
+    if(tier > lastDifficultyTier && label){
+      lastDifficultyTier = tier;
+      showDifficultyBanner(label);
+    }
+  }
+
+  function spawnCurrent(){
+    const top = stack[stack.length-1];
+    const newY = top.y - BASE_BLOCK_H;
+    
+    const w = getWidthForFloor(floor, top.w);
+    const speed = getSpeedForFloor(floor);
+    
+    const startX = Math.random() > 0.5 ? 0 : LW - w;
+    const vx = (startX === 0 ? 1 : -1) * speed;
+    
+    current = {
+      x: startX,
+      w: w,
+      y: newY,
+      vx: vx,
+      color: colorForFloor(floor),
+      floor: floor,
+      canReverse: floor >= 8 && Math.random() > 0.5,
+      hasReversed: false,
+      reverseX: LW * (0.3 + Math.random()*0.4)
+    };
+    
+    // Actualizar cámara para que el bloque actual esté siempre visible arriba
+    updateCameraForCurrent();
+  }
+
+  function updateCameraForCurrent(){
+    if(!current) return;
+    // Queremos que el bloque actual esté aproximadamente en el 25% superior de la pantalla
+    const targetY = current.y - LH * 0.25;
+    // La cámara debe moverse para que targetY + cameraOffsetY = LH * 0.25
+    // O sea: cameraOffsetY = -targetY + LH * 0.25
+    // Pero como translate(0, -cameraOffsetY), entonces:
+    // pantallaY = worldY - cameraOffsetY
+    // Queremos pantallaY ≈ LH * 0.25 cuando worldY = current.y
+    // current.y - cameraOffsetY = LH * 0.25
+    // cameraOffsetY = current.y - LH * 0.25
+    targetCameraY = current.y - LH * 0.25;
+    // Asegurar que no baje de 0 (no mostrar debajo del suelo)
+    targetCameraY = Math.max(0, targetCameraY);
+  }
+
+  function drop(){
+    if(state!=='playing' || !current) return;
+    hintEl.style.display='none';
+    const top = stack[stack.length-1];
+    
+    const left = Math.max(current.x, top.x);
+    const right = Math.min(current.x + current.w, top.x + top.w);
+    const overlap = right - left;
+
+    if(overlap <= 0.5){
+      fallingPieces.push({
+        x: current.x, y: current.y, w: current.w,
+        vx: current.vx*0.3, vy:0, color: current.color, rot:0, vr: (Math.random()-0.5)*0.1
+      });
+      current = null;
+      comboCount = 0;
+      triggerGameOver();
+      return;
+    }
+
+    const offset = Math.abs((current.x + current.w/2) - (top.x + top.w/2));
+    let placedW = overlap;
+    let placedX = left;
+    let isPerfect = false;
+    
+    if(offset < PERFECT_THRESHOLD){
+      placedW = current.w;
+      placedX = current.x;
+      isPerfect = true;
+      comboCount++;
+      showPerfect();
+      if(comboCount >= 2) showCombo(comboCount);
+      
+      const particleCount = 15 + comboCount * 5;
+      for(let i=0;i<particleCount;i++){
+        particles.push({
+          x: current.x + current.w/2,
+          y: current.y + BASE_BLOCK_H/2,
+          vx:(Math.random()-0.5)*6,
+          vy:-Math.random()*5-2,
+          life: 60+Math.random()*30,
+          age:0,
+          color: `hsl(${45+Math.random()*10},95%,${60+Math.random()*20}%)`,
+          size: 3+Math.random()*4
+        });
+      }
+    } else {
+      comboCount = 0;
+    }
+
+    const placed = {
+      x: placedX,
+      w: placedW,
+      y: current.y,
+      color: current.color,
+      floor: current.floor
+    };
+    stack.push(placed);
+
+    if(!isPerfect){
+      if(current.x < left){
+        const cutW = left - current.x;
+        fallingPieces.push({
+          x: current.x, y: current.y, w: cutW,
+          vx:-1.2, vy:0, color: current.color, rot:0, vr:-0.05
+        });
+        spawnParticles(current.x + cutW/2, current.y + BASE_BLOCK_H/2, current.color, 8);
+      }
+      if(current.x + current.w > right){
+        const cutW = (current.x + current.w) - right;
+        fallingPieces.push({
+          x: right, y: current.y, w: cutW,
+          vx:1.2, vy:0, color: current.color, rot:0, vr:0.05
+        });
+        spawnParticles(right + cutW/2, current.y + BASE_BLOCK_H/2, current.color, 8);
+      }
+    }
+
+    floor++;
+    floorNumEl.textContent = Math.min(floor, TARGET_FLOORS);
+    if(floor-1 > best){
+      best = floor-1;
+      localStorage.setItem('regalo_06_best', best);
+      bestEl.textContent = best;
+    }
+
+    current = null;
+
+    if(floor > TARGET_FLOORS){
+      triggerVictory();
+      return;
+    }
+
+    checkDifficultyTier();
+
+    setTimeout(()=>{
+      if(state==='playing') spawnCurrent();
+    }, 300);
+  }
+
+  function spawnParticles(x,y,color,n){
+    for(let i=0;i<n;i++){
+      particles.push({
+        x, y,
+        vx:(Math.random()-0.5)*3,
+        vy:-Math.random()*3-1,
+        life: 40+Math.random()*20,
+        age:0,
+        color,
+        size: 2+Math.random()*3
+      });
+    }
+  }
+
+  function triggerGameOver(){
+    state='lost';
+    goFloorEl.textContent = floor-1;
+    setTimeout(()=>{
+      gameOverEl.classList.add('show');
+    }, 600);
+  }
+
+  function triggerVictory(){
+    state='won';
+    localStorage.setItem('regalo_06_completado','true');
+    for(let i=0;i<80;i++){
+      particles.push({
+        x: LW/2 + (Math.random()-0.5)*LW*0.8,
+        y: LH*0.3 + (Math.random()-0.5)*150,
+        vx:(Math.random()-0.5)*5,
+        vy:-Math.random()*5-1,
+        life: 100+Math.random()*50,
+        age:0,
+        color: `hsl(${40+Math.random()*20},90%,${55+Math.random()*15}%)`,
+        size: 2+Math.random()*5
+      });
+    }
+    setTimeout(()=>{
+      modal.classList.add('show');
+    }, 1200);
+  }
+
+  function update(){
+    // Cámara suave con lerp más rápido para seguir mejor
+    cameraOffsetY += (targetCameraY - cameraOffsetY)*0.12;
+
+    if(current){
+      current.x += current.vx;
+      
+      if(current.canReverse && !current.hasReversed){
+        const crossed = (current.vx > 0 && current.x >= current.reverseX) ||
+                        (current.vx < 0 && current.x + current.w <= current.reverseX);
+        if(crossed){
+          current.vx *= -1.15;
+          current.hasReversed = true;
+          for(let i=0;i<8;i++){
+            particles.push({
+              x: current.x + current.w/2,
+              y: current.y + BASE_BLOCK_H/2,
+              vx:(Math.random()-0.5)*2,
+              vy:(Math.random()-0.5)*2,
+              life: 25,
+              age:0,
+              color: '#ff6666',
+              size: 2+Math.random()*2
+            });
+          }
+        }
+      }
+      
+      if(current.x + current.w >= LW){
+        current.x = LW - current.w;
+        current.vx *= -1;
+      } else if(current.x <= 0){
+        current.x = 0;
+        current.vx *= -1;
+      }
+    }
+
+    for(let i=fallingPieces.length-1;i>=0;i--){
+      const p = fallingPieces[i];
+      p.vy += 0.4;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      if(p.y > LH + 200 + cameraOffsetY) fallingPieces.splice(i,1);
+    }
+
+    for(let i=particles.length-1;i>=0;i--){
+      const p = particles[i];
+      p.age++;
+      p.vy += 0.12;
+      p.x += p.vx;
+      p.y += p.vy;
+      if(p.age >= p.life) particles.splice(i,1);
+    }
+
+    for(const s of stars){
+      s.a += Math.sin(Date.now()*s.tw)*0.01;
+      s.a = Math.max(0.15, Math.min(1, s.a));
+    }
+  }
+
+  function drawBlock(x,y,w,h,color,darkColor){
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(x+2, y+3, w, h);
+    const g = ctx.createLinearGradient(x, y, x, y+h);
+    g.addColorStop(0, color);
+    g.addColorStop(1, darkColor || color);
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(x, y, w, 3);
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x+0.5, y+0.5, w-1, h-1);
+  }
+
+  function render(){
+    ctx.clearRect(0,0,LW,LH);
+
+    const bgGrad = ctx.createLinearGradient(0,0,0,LH);
+    bgGrad.addColorStop(0,'#1a1030');
+    bgGrad.addColorStop(0.5,'#3a1f4a');
+    bgGrad.addColorStop(1,'#6b3a6b');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0,0,LW,LH);
+
+    for(const s of stars){
+      ctx.globalAlpha = s.a;
+      ctx.fillStyle = '#fff8d9';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y - cameraOffsetY*0.2, s.r, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.save();
+    ctx.translate(0, -cameraOffsetY);
+
+    const base = stack[0];
+    if(base){
+      // Suelo extendido
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(0, base.y + BASE_BLOCK_H, LW, 400);
+      ctx.strokeStyle = 'rgba(245,199,106,0.4)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, base.y + BASE_BLOCK_H + 2);
+      ctx.lineTo(LW, base.y + BASE_BLOCK_H + 2);
+      ctx.stroke();
+    }
+
+    for(let i=0;i<stack.length;i++){
+      const b = stack[i];
+      const dark = colorDarkForFloor(b.floor);
+      drawBlock(b.x, b.y, b.w, BASE_BLOCK_H, b.color, dark);
+    }
+
+    if(current){
+      ctx.strokeStyle = 'rgba(245,199,106,0.15)';
+      ctx.setLineDash([4,6]);
+      ctx.beginPath();
+      ctx.moveTo(current.x + current.w/2, current.y + BASE_BLOCK_H);
+      ctx.lineTo(current.x + current.w/2, current.y + BASE_BLOCK_H + 200);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const dark = colorDarkForFloor(current.floor);
+      
+      let blockColor = current.color;
+      if(current.canReverse && !current.hasReversed){
+        const pulse = Math.sin(Date.now()*0.015)*0.5+0.5;
+        ctx.shadowColor = `rgba(255,80,80,${pulse*0.6})`;
+        ctx.shadowBlur = 10;
+      }
+      
+      drawBlock(current.x, current.y, current.w, BASE_BLOCK_H, blockColor, dark);
+      ctx.shadowBlur = 0;
+    }
+
+    for(const p of fallingPieces){
+      ctx.save();
+      ctx.translate(p.x + p.w/2, p.y + BASE_BLOCK_H/2);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, 1 - p.vy*0.03);
+      drawBlock(-p.w/2, -BASE_BLOCK_H/2, p.w, BASE_BLOCK_H, p.color, p.color);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+
+    for(const p of particles){
+      const a = 1 - p.age/p.life;
+      ctx.globalAlpha = Math.max(0,a);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - cameraOffsetY*0.5, p.size, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    const pct = Math.min(1, (floor-1)/TARGET_FLOORS);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(20, LH-10, LW-40, 4);
+    const pg = ctx.createLinearGradient(20,0,20+(LW-40)*pct,0);
+    pg.addColorStop(0,'#f5c76a');
+    pg.addColorStop(1,'#b8863a');
+    ctx.fillStyle = pg;
+    ctx.fillRect(20, LH-10, (LW-40)*pct, 4);
+  }
+
+  function loop(){
+    update();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function handleAction(e){
+    if(e) e.preventDefault();
+    if(state==='playing') drop();
+  }
+  window.addEventListener('keydown', (e)=>{
+    if(e.code==='Space' || e.code==='ArrowDown'){
+      e.preventDefault();
+      handleAction();
+    }
+  });
+  canvas.addEventListener('mousedown', handleAction);
+  canvas.addEventListener('touchstart', handleAction, {passive:false});
+
+  document.getElementById('retryBtn').addEventListener('click', ()=>{
+    resetGame();
+  });
+  document.getElementById('restartBtn').addEventListener('click', ()=>{
+    resetGame();
+  });
+
+  resize();
+  initStars();
+  resetGame();
+  loop();
+})();
+</script>
+</body>
+</html>
